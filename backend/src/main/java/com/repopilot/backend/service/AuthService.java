@@ -6,7 +6,7 @@ import com.repopilot.backend.dto.RegisterRequest;
 import com.repopilot.backend.exception.InvalidCredentialsException;
 import com.repopilot.backend.model.User;
 import com.repopilot.backend.repository.UserRepository;
-
+import com.repopilot.backend.exception.EmailAlreadyExistsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,8 +32,7 @@ public class AuthService {
     public User registerUser(RegisterRequest request) {
 
         if (userRepository.existsByEmail(request.email())) {
-            throw new IllegalArgumentException("Email is already registered");
-        }
+throw new EmailAlreadyExistsException(request.email());        }
 
         String encodedPassword =
                 passwordEncoder.encode(request.password());

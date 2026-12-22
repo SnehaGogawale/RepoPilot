@@ -1,5 +1,6 @@
 package com.repopilot.backend.controller;
 
+import java.security.Principal;
 import java.util.List;
 
 import jakarta.validation.Valid;
@@ -23,42 +24,57 @@ public class ProjectController {
     }
 
     @GetMapping
-    public ResponseEntity<List<ProjectResponse>> getAllProjects() {
-        return ResponseEntity.ok(projectService.getAllProjects());
+    public ResponseEntity<List<ProjectResponse>> getAllProjects(
+            Principal principal) {
+
+        return ResponseEntity.ok(
+            projectService.getAllProjects(principal.getName())
+        );
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<ProjectResponse> getProjectById(
-            @PathVariable Long id) {
+            @PathVariable Long id,
+            Principal principal) {
 
         return ResponseEntity.ok(
-            projectService.getProjectById(id)
+            projectService.getProjectById(id, principal.getName())
         );
     }
 
     @PostMapping
     public ResponseEntity<ProjectResponse> createProject(
-            @Valid @RequestBody ProjectRequest request) {
+            @Valid @RequestBody ProjectRequest request,
+            Principal principal) {
 
         return ResponseEntity.status(HttpStatus.CREATED)
-            .body(projectService.createProject(request));
+            .body(projectService.createProject(
+                request,
+                principal.getName()
+            ));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<ProjectResponse> updateProject(
             @PathVariable Long id,
-            @Valid @RequestBody ProjectRequest request) {
+            @Valid @RequestBody ProjectRequest request,
+            Principal principal) {
 
         return ResponseEntity.ok(
-            projectService.updateProject(id, request)
+            projectService.updateProject(
+                id,
+                request,
+                principal.getName()
+            )
         );
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteProject(
-            @PathVariable Long id) {
+            @PathVariable Long id,
+            Principal principal) {
 
-        projectService.deleteProject(id);
+        projectService.deleteProject(id, principal.getName());
 
         return ResponseEntity.noContent().build();
     }

@@ -9,31 +9,47 @@ import com.repopilot.backend.dto.ProjectRequest;
 import com.repopilot.backend.dto.ProjectResponse;
 import com.repopilot.backend.exception.ProjectNotFoundException;
 import com.repopilot.backend.model.Project;
+import com.repopilot.backend.model.User;
 import com.repopilot.backend.repository.ProjectRepository;
+import com.repopilot.backend.repository.UserRepository;
 
 @Service
 @Transactional
 public class ProjectService {
 
     private final ProjectRepository projectRepository;
+    private final UserRepository userRepository;
 
-    public ProjectService(ProjectRepository projectRepository) {
+    public ProjectService(
+            ProjectRepository projectRepository,
+            UserRepository userRepository) {
         this.projectRepository = projectRepository;
+        this.userRepository = userRepository;
     }
 
-    public List<ProjectResponse> getAllProjects() {
-        return projectRepository.findAll()
+    public List<ProjectResponse> getAllProjects(String email) {
+
+        User user = findUser(email);
+
+        return projectRepository.findAllByUser_Id(user.getId())
             .stream()
             .map(this::convertToResponse)
             .toList();
     }
 
-    public ProjectResponse getProjectById(Long id) {
-        Project project = findProject(id);
+    public ProjectResponse getProjectById(Long id, String email) {
+
+        User user = findUser(email);
+        Project project = findProject(id, user.getId());
+
         return convertToResponse(project);
     }
 
-    public ProjectResponse createProject(ProjectRequest request) {
+    public ProjectResponse createProject(
+            ProjectRequest request,
+            String email) {
+
+        User user = findUser(email);
 
         Project project = new Project(
             null,
@@ -42,6 +58,8 @@ public class ProjectService {
             request.status()
         );
 
+        project.setUser(user);
+
         Project savedProject = projectRepository.save(project);
 
         return convertToResponse(savedProject);
@@ -49,9 +67,11 @@ public class ProjectService {
 
     public ProjectResponse updateProject(
             Long id,
-            ProjectRequest request) {
+            ProjectRequest request,
+            String email) {
 
-        Project project = findProject(id);
+        User user = findUser(email);
+        Project project = findProject(id, user.getId());
 
         project.setName(request.name());
         project.setDescription(request.description());
@@ -62,17 +82,32 @@ public class ProjectService {
         return convertToResponse(updatedProject);
     }
 
-    public void deleteProject(Long id) {
-        Project project = findProject(id);
+    public void deleteProject(Long id, String email) {
+
+        User user = findUser(email);
+        Project project = findProject(id, user.getId());
+
         projectRepository.delete(project);
     }
 
-    private Project findProject(Long id) {
-        return projectRepository.findById(id)
+    private User findUser(String email) {
+
+        return userRepository.findByEmail(email)
+            .orElseThrow(() ->
+                new IllegalStateException(
+                    "Authenticated user does not exist"
+                )
+            );
+    }
+
+    private Project findProject(Long id, Long userId) {
+
+        return projectRepository.findByIdAndUser_Id(id, userId)
             .orElseThrow(() -> new ProjectNotFoundException(id));
     }
 
     private ProjectResponse convertToResponse(Project project) {
+
         return new ProjectResponse(
             project.getId(),
             project.getName(),

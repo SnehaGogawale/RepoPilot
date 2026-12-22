@@ -4,7 +4,7 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
-
+import com.repopilot.backend.exception.EmailAlreadyExistsException;
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.http.HttpStatus;
@@ -29,7 +29,22 @@ public class GlobalExceptionHandler {
             null
         );
     }
+@ExceptionHandler(EmailAlreadyExistsException.class)
+public ResponseEntity<ErrorResponse> handleEmailAlreadyExists(
+        EmailAlreadyExistsException ex,
+        HttpServletRequest request) {
 
+    ErrorResponse error = new ErrorResponse(
+            LocalDateTime.now(),
+            HttpStatus.CONFLICT.value(),
+            "Conflict",
+            ex.getMessage(),
+            request.getRequestURI(),
+            null
+    );
+
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+}
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(
             MethodArgumentNotValidException ex,
