@@ -1,47 +1,74 @@
 package com.repopilot.backend.service;
 
+import com.repopilot.backend.dto.AuthResponse;
+import com.repopilot.backend.dto.LoginRequest;
+import com.repopilot.backend.dto.RegisterRequest;
+import com.repopilot.backend.exception.InvalidCredentialsException;
+import com.repopilot.backend.model.User;
+import com.repopilot.backend.repository.UserRepository;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import com.repopilot.backend.dto.RegisterRequest;
-import com.repopilot.backend.model.User;
-import com.repopilot.backend.repository.UserRepository;
 
 @Service
 public class AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
     public AuthService(
             UserRepository userRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
     }
 
     @Transactional
-public User registerUser(RegisterRequest request) {
+    public User registerUser(RegisterRequest request) {
 
-    if (userRepository.existsByEmail(request.email())) {
-        throw new IllegalArgumentException(
-            "Email is already registered"
+        if (userRepository.existsByEmail(request.email())) {
+            throw new IllegalArgumentException("Email is already registered");
+        }
+
+        String encodedPassword =
+                passwordEncoder.encode(request.password());
+
+        User user = new User(
+                null,
+                request.name(),
+                request.email(),
+                encodedPassword,
+                null
         );
+
+        return userRepository.save(user);
     }
 
-    String encodedPassword =
-        passwordEncoder.encode(request.password());
+    public AuthResponse login(LoginRequest request) {
 
-    User user = new User(
-        null,
-        request.name(),
-        request.email(),
-        encodedPassword,
-        null
-    );
+        User user = userRepository.findByEmail(request.email())
+                .orElseThrow(InvalidCredentialsException::new);
 
-    return userRepository.save(user);
-}
+        if (!passwordEncoder.matches(
+                request.password(),
+                user.getPassword())) {
+
+            throw new InvalidCredentialsException();
+        }
+
+        String token = jwtService.generateToken(user.getEmail());
+
+        return new AuthResponse(
+                token,
+                "Bearer",
+                user.getId(),
+                user.getName(),
+                user.getEmail()
+        );
+    }
 }

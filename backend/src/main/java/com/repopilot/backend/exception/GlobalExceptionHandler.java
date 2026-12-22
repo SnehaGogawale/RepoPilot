@@ -64,7 +64,26 @@ public class GlobalExceptionHandler {
             request.getRequestURI(),
             null
         );
+        
     }
+    @ExceptionHandler(InvalidCredentialsException.class)
+public ResponseEntity<ErrorResponse> handleInvalidCredentials(
+        InvalidCredentialsException ex,
+        HttpServletRequest request) {
+
+    ErrorResponse error = new ErrorResponse(
+            LocalDateTime.now(),
+            HttpStatus.UNAUTHORIZED.value(),
+            "Unauthorized",
+            ex.getMessage(),
+            request.getRequestURI(),
+            null
+    );
+
+    return ResponseEntity
+            .status(HttpStatus.UNAUTHORIZED)
+            .body(error);
+}
 
     private ResponseEntity<ErrorResponse> buildError(
             HttpStatus status,

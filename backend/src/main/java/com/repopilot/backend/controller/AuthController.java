@@ -6,6 +6,8 @@ import com.repopilot.backend.model.User;
 import com.repopilot.backend.service.AuthService;
 
 import jakarta.validation.Valid;
+import com.repopilot.backend.dto.AuthResponse;
+import com.repopilot.backend.dto.LoginRequest;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,7 +22,14 @@ public class AuthController {
     public AuthController(AuthService authService) {
         this.authService = authService;
     }
+@PostMapping("/login")
+public ResponseEntity<AuthResponse> login(
+        @Valid @RequestBody LoginRequest request) {
 
+    AuthResponse response = authService.login(request);
+
+    return ResponseEntity.ok(response);
+}
     @PostMapping("/register")
     public ResponseEntity<RegisterResponse> register(
             @Valid @RequestBody RegisterRequest request) {
