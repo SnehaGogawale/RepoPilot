@@ -3,6 +3,7 @@ package com.repopilot.backend.service;
 import com.repopilot.backend.dto.AuthResponse;
 import com.repopilot.backend.dto.LoginRequest;
 import com.repopilot.backend.dto.RegisterRequest;
+import com.repopilot.backend.dto.UserResponse;
 import com.repopilot.backend.exception.InvalidCredentialsException;
 import com.repopilot.backend.model.User;
 import com.repopilot.backend.repository.UserRepository;
@@ -17,7 +18,19 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+public UserResponse getCurrentUser(String email) {
+    User user = userRepository.findByEmail(email)
+        .orElseThrow(() -> new IllegalStateException(
+            "Authenticated user does not exist"
+        ));
 
+    return new UserResponse(
+        user.getId(),
+        user.getName(),
+        user.getEmail(),
+        user.getCreatedAt()
+    );
+}
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,

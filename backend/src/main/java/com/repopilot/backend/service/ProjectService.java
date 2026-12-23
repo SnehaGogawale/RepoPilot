@@ -4,7 +4,8 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import com.repopilot.backend.dto.ProjectRequest;
 import com.repopilot.backend.dto.ProjectResponse;
 import com.repopilot.backend.exception.ProjectNotFoundException;
@@ -26,6 +27,45 @@ public class ProjectService {
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
     }
+    public Page<ProjectResponse> getAllProjects(
+        String email, Pageable pageable) {
+
+    User user = findUser(email);
+
+    return projectRepository
+            .findAllByUser_Id(user.getId(), pageable)
+            .map(this::convertToResponse);
+}public Page<ProjectResponse> getProjectsByStatus(
+        String email,
+        String status,
+        Pageable pageable) {
+
+    User user = findUser(email);
+if (!List.of("ACTIVE", "COMPLETED", "PENDING").contains(
+        status.toUpperCase())) {
+    throw new IllegalArgumentException("Invalid project status");
+}
+    return projectRepository
+            .findAllByUser_IdAndStatusIgnoreCase(
+                user.getId(), status, pageable
+            )
+            .map(this::convertToResponse);
+}
+public Page<ProjectResponse> searchProjects(
+        String email,
+        String keyword,
+        Pageable pageable) {
+
+    User user = findUser(email);
+
+    return projectRepository
+        .findByUser_IdAndNameContainingIgnoreCaseOrUser_IdAndDescriptionContainingIgnoreCase(
+            user.getId(), keyword,
+            user.getId(), keyword,
+            pageable
+        )
+        .map(this::convertToResponse);
+}
 
     public List<ProjectResponse> getAllProjects(String email) {
 

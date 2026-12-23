@@ -8,7 +8,8 @@ import com.repopilot.backend.service.AuthService;
 import jakarta.validation.Valid;
 import com.repopilot.backend.dto.AuthResponse;
 import com.repopilot.backend.dto.LoginRequest;
-
+import com.repopilot.backend.dto.UserResponse;
+import java.security.Principal;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -22,6 +23,11 @@ public class AuthController {
     public AuthController(AuthService authService) {
         this.authService = authService;
     }
+    @GetMapping("/me")
+public ResponseEntity<UserResponse> getCurrentUser(Principal principal) {
+    UserResponse response = authService.getCurrentUser(principal.getName());
+    return ResponseEntity.ok(response);
+}
 @PostMapping("/login")
 public ResponseEntity<AuthResponse> login(
         @Valid @RequestBody LoginRequest request) {
